@@ -1617,7 +1617,7 @@ const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const shuf = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // 種類を選んでから、その種類のまだ出していない問題を1つ取る（数の多い種類ばかりにならない）
 function drawFrom(kinds, n, used, prev) {
-  const q = {}; for (const k of kinds) q[k] = shuf(G.keysOf(k).filter((t) => !used.has(t)));
+  const q = {}; for (const k of kinds) q[k] = shuf(G.practiceKeysOf(k).filter((t) => !used.has(t)));
   const out = [];
   for (let i = 0; i < n; i++) {
     let ks = kinds.filter((k) => q[k].length); if (!ks.length) break;
@@ -1627,7 +1627,7 @@ function drawFrom(kinds, n, used, prev) {
   return out;
 }
 function randomTags(lv, n) { return drawFrom(G.kindsOf(lv), n, new Set(), null); }
-const ALLKEYS = Object.keys(G.BANK);
+const ALLKEYS = G.KINDS.flatMap((k) => G.practiceKeysOf(k.id)); // 練習に出る問題（くりかえす回数の前の30問は除く。gen.js の practiceKeysOf）
 // used：この回でもう出した問題。prev：直前の種類（続けない）
 function endlessList(used = new Set(), prev = null) {
   const out = [];
@@ -1875,7 +1875,7 @@ function startRun(mode, opt) {
     if ((mode === "d" && s.days[k]) || (mode === "h" && s.hdays[k])) return; // 別のタブで今日の分を終えていたら、もう一度は始めない
     let list;
     if (mode === "d" || mode === "h") list = listOf(mode, k);
-    else if (typeof opt === "string") list = shuf(G.keysOf(opt)).slice(0, 5);
+    else if (typeof opt === "string") list = shuf(G.practiceKeysOf(opt)).slice(0, 5);
     else list = randomTags(opt, 5);
     if (mode === "d" || mode === "h") bank(s, s.runs[mode]); // 別のタブで終えた前の日の回を、消す前に記録へ入れる
     s.runs[mode] = { mode, date: k, list, res: [], cur: null, id: rid(), a0: achGot(s) };
