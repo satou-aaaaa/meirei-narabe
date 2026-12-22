@@ -144,6 +144,18 @@ const FIRST_DAY = '[["muki|2","tsugi|25","matome|3","kdoko|20","mtsugi|12"],["ka
   check("今日の5問（やさしい2・ふつう2・むずかしい1、種類は重ねない）と上級（むずかしい3・今日のむずかしいと別）を3年分作れる", bad.length === 0, bad.slice(0, 5).join(","));
   check("2か月のうちに15種類が全部出る・前の日と同じ5問の日が無い", cover.size === 15 && sameAsPrev === 0, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
   // 過去の日の問題を変えない：はじめの日の5問を控えと比べる（gen.js・BANK を変えたら、ここが落ちる）
+  {
+    // 「くりかえす回数」は、正解が真ん中ばかりだった（30問すべて。2026-12-22）。2026-12-25 からは、正解が小さい・真ん中・大きいを同じ割合にした後ろの30問から出す
+    const ks = G.keysOf("kkai"), pos = [0, 0, 0], num = (o) => parseInt(o), newer = ks.slice(30);
+    for (const k of newer) { const P = G.make(k), v = P.opts.map(num); pos[v.indexOf(num(P.ans))]++; }
+    check("くりかえす回数：2026-12-25 からの30問は、正解が真ん中の問題が半分以下・小さい番号と大きい番号にも正解がある", ks.length === 60 && pos[1] / newer.length <= 0.5 && pos[0] > 0 && pos[2] > 0, pos.join("/"));
+    let onlyNew = true, onlyOld = true;
+    for (let i = 0; i < 400; i++) { const d = new Date(Date.parse("2026-12-25") + i * 864e5).toISOString().slice(0, 10);
+      for (const t of [...G.dailyTags(d), ...G.hardTags(d)]) if (t.startsWith("kkai|") && Number(t.slice(5)) <= 30) onlyNew = false; }
+    for (let i = 0; i < 47; i++) { const o = new Date(Date.parse("2026-11-07") + i * 864e5).toISOString().slice(0, 10);
+      for (const t of [...G.dailyTags(o), ...G.hardTags(o)]) if (t.startsWith("kkai|") && Number(t.slice(5)) > 30) onlyOld = false; }
+    check("くりかえす回数：2026-12-25 より前の日は前の30問のまま・その日からは後ろの30問から出す", onlyNew && onlyOld);
+  }
   check("過去の日の問題が変わらない（第1回 2026-11-07 の5問と上級）", JSON.stringify([G.dailyTags("2026-11-07"), G.hardTags("2026-11-07")]) === FIRST_DAY, JSON.stringify([G.dailyTags("2026-11-07"), G.hardTags("2026-11-07")]));
 }
 
