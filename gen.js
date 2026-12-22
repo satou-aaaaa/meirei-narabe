@@ -331,6 +331,8 @@
   const kindsOf = (lv) => KINDS.filter((k) => k.lv === lv).map((k) => k.id);
   const BANK = Object.fromEntries(B.map((q) => [q.key, q]));
   const keysOf = (kind) => B.filter((q) => q.kind === kind).map((q) => q.key);
+  // 練習・とことんで出す問題。「くりかえす回数」の前の30個は、正解がいつも真ん中の選び肢（n−1・n・n+1）なので、過去の日（〜2026-12-24）の日替わりだけに残し、練習には出さない（game-fun「大きさの真ん中」）
+  const practiceKeysOf = (kind) => (kind === "kkai" ? keysOf(kind).slice(30) : keysOf(kind));
 
   // 1問を作る。tag は key（「種類|番号」）。選び肢は key の種で並べ替える（2択・並びに意味のある選び肢 fix・A B C はそのまま）
   function make(tag) {
@@ -362,6 +364,6 @@
     return h.map((id) => pickKey(R, id, date));
   }
 
-  const G = { KINDS, BY, LV, SRC, DIR, NAME, BANK, keysOf, kindsOf, seedOf, rng, make, dailyTags, hardTags, pickN, run, progText, expand };
+  const G = { KINDS, BY, LV, SRC, DIR, NAME, BANK, keysOf, practiceKeysOf, kindsOf, seedOf, rng, make, dailyTags, hardTags, pickN, run, progText, expand };
   if (typeof module !== "undefined" && module.exports) module.exports = G; else root.MEIREI = G;
 })(typeof self !== "undefined" ? self : this);

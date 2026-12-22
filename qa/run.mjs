@@ -149,6 +149,7 @@ const FIRST_DAY = '[["muki|2","tsugi|25","matome|3","kdoko|20","mtsugi|12"],["ka
     const ks = G.keysOf("kkai"), pos = [0, 0, 0], num = (o) => parseInt(o), newer = ks.slice(30);
     for (const k of newer) { const P = G.make(k), v = P.opts.map(num); pos[v.indexOf(num(P.ans))]++; }
     check("くりかえす回数：2026-12-25 からの30問は、正解が真ん中の問題が半分以下・小さい番号と大きい番号にも正解がある", ks.length === 60 && pos[1] / newer.length <= 0.5 && pos[0] > 0 && pos[2] > 0, pos.join("/"));
+    check("練習・とことんで出す『くりかえす回数』は、正解が真ん中にならない後ろの30問だけ（前の30問は過去の日のため残す）", JSON.stringify(G.practiceKeysOf("kkai")) === JSON.stringify(newer) && G.practiceKeysOf("matome").length === G.keysOf("matome").length, G.practiceKeysOf("kkai").length);
     let onlyNew = true, onlyOld = true;
     for (let i = 0; i < 400; i++) { const d = new Date(Date.parse("2026-12-25") + i * 864e5).toISOString().slice(0, 10);
       for (const t of [...G.dailyTags(d), ...G.hardTags(d)]) if (t.startsWith("kkai|") && Number(t.slice(5)) <= 30) onlyNew = false; }
