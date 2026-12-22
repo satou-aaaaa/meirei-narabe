@@ -99,7 +99,7 @@
   function build(kind, N, one) {
     const R = rng(seedOf("gen:" + kind)), seen = new Set();
     for (let tries = 0; tries < 6000 && seen.size < N; tries++) {
-      const q = one(R); if (!q) continue;
+      const q = one(R, seen.size); if (!q) continue;
       const sig = JSON.stringify(q.scene); if (seen.has(sig)) continue;
       seen.add(sig); add(kind, String(seen.size), q);
     }
@@ -190,11 +190,11 @@
     return { scene: grid(m, [{ prog: g.prog }], { lab: lb.lab, trace: traceOf(m, g.prog) }), text: "このプログラムで、ロボットはどこで止まる？", opts: ["A", "B", "C"], ans: lb.ans, src: ["tebiki"],
       why: `〔 〕の中を${n}回くりかえしてから、次のカードへ進みます。たどると${lb.ans}で止まります。` };
   });
-  build("kkai", 30, (R) => {
+  build("kkai", 60, (R, idx) => {
     const g = repProg(R, W, H, 3); if (!g || g.n < 2) return null;
     const { m, r, n, b, pre, post } = g;
     m.g = [r.x, r.y]; m.wall = walls(R, W, H, r.path, 0.2);
-    const prog = [...pre, { r: "？", b }, ...post], ks = [n - 1, n, n + 1].filter((k) => k >= 1);
+    const prog = [...pre, { r: "？", b }, ...post], ks = idx < 30 ? [n - 1, n, n + 1].filter((k) => k >= 1) : [n, ...pickN(R, [[n + 1, n + 2], [n - 1, n + 1], [n - 2, n - 1]].filter((p) => p.every((k) => k >= 1)), 1)[0]].sort((a, b) => a - b); // 31個目からは、正解が小さい・真ん中・大きいを同じ割合にする（正解がいつも真ん中になる 2026-12-22）
     const alt = Object.fromEntries(ks.map((k) => [k + "回", [...pre, { r: k, b }, ...post]]));
     const oks = ks.filter((k) => run(m, alt[k + "回"]).ok); if (oks.length !== 1 || ks.length < 3) return null;
     return { scene: grid(m, [{ prog }], { trace: traceOf(m, g.prog) }), text: "？回くりかえすと、旗のますで止まる。？に入る数は？", opts: ks.map((k) => k + "回"), ans: n + "回", alt, src: ["tebiki"], fix: 1,
@@ -338,7 +338,8 @@
     const k = BY[q.kind], opts = q.opts.length === 2 || q.fix || q.opts.every((o) => /^[ABC]$/.test(o)) ? q.opts.slice() : pickN(rng(seedOf(tag)), q.opts, q.opts.length);
     return { tag, kind: q.kind, lv: k.lv, name: k.name, look: k.look, scene: q.scene, text: q.text || "", opts, ans: q.ans, why: q.why, src: q.src.map((s) => SRC[s]) };
   }
-  const pickKey = (R, kind) => { const ks = keysOf(kind); return ks[Math.floor(R() * ks.length)]; };
+  const KKAI_FRESH = "2026-12-25"; // この日から、「くりかえす回数」は正解が真ん中にならない後ろの30個から出す（前の日は前の30個のまま）
+  const pickKey = (R, kind, date) => { let ks = keysOf(kind); if (kind === "kkai" && date) ks = date >= KKAI_FRESH ? ks.slice(30) : ks.slice(0, 30); return ks[Math.floor(R() * ks.length)]; };
 
 
   // part:hardPick:begin（shared-workflows の template/parts/data/hardPick.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
@@ -352,13 +353,13 @@
   function dailyTags(date) {
     const HK = date >= HARD_FRESH ? hardKinds(date) : [];
     const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0), 2), m = pickN(R, kindsOf(1), 2), h = pickN(R, kindsOf(2).filter((x) => !HK.includes(x)), 1);
-    return [...e, ...m, ...h].map((id) => pickKey(R, id));
+    return [...e, ...m, ...h].map((id) => pickKey(R, id, date));
   }
   // 上級の3問（むずかしいだけ・今日の5問のむずかしいとは別の種類）
   function hardTags(date) {
     if (date >= HARD_FRESH) { const R = rng(seedOf("hard:" + date)); return hardKinds(date).map((k) => pickKey(R, k, date)); }
     const dh = BANK[dailyTags(date)[4]].kind, R = rng(seedOf("hard:" + date)), h = pickN(R, kindsOf(2).filter((x) => x !== dh), 3);
-    return h.map((id) => pickKey(R, id));
+    return h.map((id) => pickKey(R, id, date));
   }
 
   const G = { KINDS, BY, LV, SRC, DIR, NAME, BANK, keysOf, kindsOf, seedOf, rng, make, dailyTags, hardTags, pickN, run, progText, expand };
