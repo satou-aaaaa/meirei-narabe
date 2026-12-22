@@ -112,6 +112,22 @@ const FIRST_DAY = '[["muki|2","tsugi|25","matome|3","kdoko|20","mtsugi|12"],["ka
   check("A・B・C の答えが、どれも2割以上（かたよらない）", ["A", "B", "C"].every((l) => (abc[l] || 0) >= tot * 0.2), JSON.stringify(abc));
 }
 {
+  // 上級の種類は前の日の上級と重ならない（2026-12-25 から。前は6割以上。むずかしい種類が足りないので、足りない分はふつうの種類から足す）
+  const kd = (t) => G.BANK[t].kind, day = (i) => new Date(Date.parse("2026-12-25") + i * 864e5).toISOString().slice(0, 10);
+  let prevK = null, rep = 0, dup = 0, withDh = 0, low = 0, hard = 0;
+  for (let i = 0; i < 365 * 3; i++) {
+    const d = day(i), hk = G.hardTags(d).map(kd), dh = kd(G.dailyTags(d)[4]);
+    if (prevK && hk.some((k) => prevK.includes(k))) rep++;
+    if (new Set(hk).size !== 3) dup++;
+    if (hk.includes(dh)) withDh++;
+    hk.forEach((k) => { hard++; if (G.BY[k].lv < 2) low++; });
+    prevK = hk;
+  }
+  check("上級が前の日の上級と同じ種類にならない・3つとも別の種類・今日のむずかしいとも別（2026-12-25 から3年分）", rep === 0 && dup === 0 && withDh === 0, `重なった日 ${rep}・種類がだぶった日 ${dup}・今日のむずかしいと同じ ${withDh}`);
+  check("上級のふつうの種類は足りない分だけ（むずかしい種類が半分以上）", low / hard <= 0.5, `${Math.round(low / hard * 100)}%`);
+  check("2026-12-25 より前の上級は変わらない（過去の日は全部むずかしい種類）", G.hardTags("2026-12-24").every((t) => G.BY[kd(t)].lv === 2));
+}
+{
   // 今日の5問・上級の組み方（3年分）
   const bad = [], cover = new Set(); let sameAsPrev = 0, prev = "";
   const d0 = Date.parse("2026-11-07");
@@ -120,7 +136,7 @@ const FIRST_DAY = '[["muki|2","tsugi|25","matome|3","kdoko|20","mtsugi|12"],["ka
     const d = new Date(d0 + i * 864e5).toISOString().slice(0, 10), dl = G.dailyTags(d), hl = G.hardTags(d);
     const dk = dl.map(kd), hk = hl.map(kd);
     if (dl.length !== 5 || new Set(dk).size !== 5 || dk.map((k) => G.BY[k].lv).join() !== "0,0,1,1,2") bad.push(d + " 今日");
-    if (hl.length !== 3 || new Set(hk).size !== 3 || hk.some((k) => G.BY[k].lv !== 2) || hk.includes(dk[4])) bad.push(d + " 上級");
+    if (hl.length !== 3 || new Set(hk).size !== 3 || hk.some((k) => G.BY[k].lv < (d >= "2026-12-25" ? 1 : 2)) || hk.includes(dk[4])) bad.push(d + " 上級");
     if (JSON.stringify(dl) !== JSON.stringify(G.dailyTags(d))) bad.push(d + " 同じにならない");
     if (dl.join() === prev) sameAsPrev++; prev = dl.join();
     if (i < 60) [...dk, ...hk].forEach((k) => cover.add(k));
