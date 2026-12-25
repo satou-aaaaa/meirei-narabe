@@ -12,7 +12,7 @@
 //      EXTRA は1つずつ・15秒で打ち切って入れ、取れなくても続ける・activate の掃除で消さない（2026-12-18 shared-workflows #278、kokki-shuto）。
 //      枠に EXTRA が無い版1の写しでも動く（無ければ空とみなす）。ゲームで直すのは game:begin〜game:end の間だけ（EXTRA もここ）
 // game:begin
-const CACHE = "meirei-v4";
+const CACHE = "meirei-v5";
 const SHELL = ["./", "./index.html", "./gen.js", "./transfer.js", "./transfer-qr.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 // game:end
 

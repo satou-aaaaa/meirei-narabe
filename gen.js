@@ -298,12 +298,17 @@
       why: `外の〔 〕を${a}回。その1回ごとに、中の命令を全部行います。たどると${lb.ans}で止まります。` };
   });
   // 全部で何マス進む？
-  build("kaisu", 30, (R) => {
+  build("kaisu", 60, (R, idx) => {
     const g = R() < 0.5 ? nestProg(R) : condProg(R, 4); if (!g) return null;
     const { m, r } = g;
     if (!g.T || g.m.w === 6) m.wall = walls(R, m.w, m.h, r.path, 0.12);
     const fin = run(m, g.prog); if (fin.bump || fin.fwd !== r.fwd) return null;
-    const v = r.fwd, ds = pickN(R, [v - 2, v - 1, v + 1, v + 2, v * 2].filter((x) => x >= 1 && x !== v), 2), opts = [v, ...ds].sort((x, y) => x - y).map((x) => x + "マス");
+    // 31個目からは、正解が小さい・真ん中・大きいを同じ割合にする（前の30個は正解が真ん中に偏っていた 2026-12-25）。前の30個の作り方は変えない
+    const v = r.fwd, lo = [v - 2, v - 1].filter((x) => x >= 1), hi = [v + 1, v + 2, v * 2], pos = (idx - 30) % 3;
+    const ds = idx < 30 ? pickN(R, [v - 2, v - 1, v + 1, v + 2, v * 2].filter((x) => x >= 1 && x !== v), 2)
+      : pos === 0 ? pickN(R, hi, 2) : pos === 2 ? (lo.length === 2 ? lo : null) : [pickN(R, lo, 1)[0], pickN(R, hi, 1)[0]];
+    if (!ds) return null;
+    const opts = [v, ...ds].sort((x, y) => x - y).map((x) => x + "マス");
     return { scene: grid(m, [{ prog: g.prog }], { trace: traceOf(m, g.prog) }), text: "このプログラムで、ロボットは全部で何マス進む？（向きを変えるのは数えない）", opts, ans: v + "マス", src: ["tebiki"], fix: 1,
       why: `「まえへ」が行われる回数を数えます。くりかえしの中は、回数の分だけ行います。全部で${v}マスです。` };
   });
@@ -332,7 +337,8 @@
   const BANK = Object.fromEntries(B.map((q) => [q.key, q]));
   const keysOf = (kind) => B.filter((q) => q.kind === kind).map((q) => q.key);
   // 練習・とことんで出す問題。「くりかえす回数」の前の30個は、正解がいつも真ん中の選び肢（n−1・n・n+1）なので、過去の日（〜2026-12-24）の日替わりだけに残し、練習には出さない（game-fun「大きさの真ん中」）
-  const practiceKeysOf = (kind) => (kind === "kkai" ? keysOf(kind).slice(30) : keysOf(kind));
+  // 「何マス進む」も同じ（前の30個は正解が真ん中に偏る。2026-12-25）
+  const practiceKeysOf = (kind) => (kind === "kkai" || kind === "kaisu" ? keysOf(kind).slice(30) : keysOf(kind));
 
   // 1問を作る。tag は key（「種類|番号」）。選び肢は key の種で並べ替える（2択・並びに意味のある選び肢 fix・A B C はそのまま）
   function make(tag) {
@@ -341,7 +347,9 @@
     return { tag, kind: q.kind, lv: k.lv, name: k.name, look: k.look, scene: q.scene, text: q.text || "", opts, ans: q.ans, why: q.why, src: q.src.map((s) => SRC[s]) };
   }
   const KKAI_FRESH = "2026-12-25"; // この日から、「くりかえす回数」は正解が真ん中にならない後ろの30個から出す（前の日は前の30個のまま）
-  const pickKey = (R, kind, date) => { let ks = keysOf(kind); if (kind === "kkai" && date) ks = date >= KKAI_FRESH ? ks.slice(30) : ks.slice(0, 30); return ks[Math.floor(R() * ks.length)]; };
+  const KAISU_FRESH = "2026-12-26"; // この日から、「何マス進む」は正解が真ん中に偏らない後ろの30個から出す（前の日は前の30個のまま）
+  const FRESH = { kkai: KKAI_FRESH, kaisu: KAISU_FRESH };
+  const pickKey = (R, kind, date) => { let ks = keysOf(kind); if (FRESH[kind] && date) ks = date >= FRESH[kind] ? ks.slice(30) : ks.slice(0, 30); return ks[Math.floor(R() * ks.length)]; };
 
 
   // part:hardPick:begin（shared-workflows の template/parts/data/hardPick.js の写し。ここでは直さない。node scripts/sync-template.mjs で写す）
