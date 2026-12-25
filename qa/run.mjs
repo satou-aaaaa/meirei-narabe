@@ -156,6 +156,17 @@ const FIRST_DAY = '[["muki|2","tsugi|25","matome|3","kdoko|20","mtsugi|12"],["ka
     for (let i = 0; i < 47; i++) { const o = new Date(Date.parse("2026-11-07") + i * 864e5).toISOString().slice(0, 10);
       for (const t of [...G.dailyTags(o), ...G.hardTags(o)]) if (t.startsWith("kkai|") && Number(t.slice(5)) > 30) onlyOld = false; }
     check("くりかえす回数：2026-12-25 より前の日は前の30問のまま・その日からは後ろの30問から出す", onlyNew && onlyOld);
+    // 「何マス進む」も同じ（前の30問は正解が真ん中 20/30。2026-12-25 の測り直し）。2026-12-26 からは後ろの30問（正解が小さい・真ん中・大きいを同じ割合）から出す
+    const kk = G.keysOf("kaisu"), kpos = [0, 0, 0], knew = kk.slice(30);
+    for (const k of knew) { const P = G.make(k), v = P.opts.map((o) => parseInt(o)); kpos[v.indexOf(parseInt(P.ans))]++; }
+    check("何マス進む：2026-12-26 からの30問は、正解が小さい・真ん中・大きいが同じ割合（どれも8〜12問）", kk.length === 60 && kpos.every((n) => n >= 8 && n <= 12), kpos.join("/"));
+    check("練習・とことんで出す『何マス進む』は後ろの30問だけ", JSON.stringify(G.practiceKeysOf("kaisu")) === JSON.stringify(knew), G.practiceKeysOf("kaisu").length);
+    let kNew = true, kOld = true;
+    for (let i = 0; i < 400; i++) { const d = new Date(Date.parse("2026-12-26") + i * 864e5).toISOString().slice(0, 10);
+      for (const t of [...G.dailyTags(d), ...G.hardTags(d)]) if (t.startsWith("kaisu|") && Number(t.slice(6)) <= 30) kNew = false; }
+    for (let i = 0; i < 49; i++) { const o = new Date(Date.parse("2026-11-07") + i * 864e5).toISOString().slice(0, 10);
+      for (const t of [...G.dailyTags(o), ...G.hardTags(o)]) if (t.startsWith("kaisu|") && Number(t.slice(6)) > 30) kOld = false; }
+    check("何マス進む：2026-12-26 より前の日は前の30問のまま・その日からは後ろの30問から出す", kNew && kOld);
   }
   check("過去の日の問題が変わらない（第1回 2026-11-07 の5問と上級）", JSON.stringify([G.dailyTags("2026-11-07"), G.hardTags("2026-11-07")]) === FIRST_DAY, JSON.stringify([G.dailyTags("2026-11-07"), G.hardTags("2026-11-07")]));
 }
